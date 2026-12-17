@@ -87,7 +87,9 @@ function card(o,inCompare=false){
   choose.setAttribute("aria-pressed",picks.has(o.code));choose.setAttribute("aria-label",(picks.has(o.code)?"Remove ":"Compare ")+o.code);
   const wrap=node("div",null,{className:"actions"});wrap.append(cp,choose);
   art.append(hero);if(!inCompare)art.append(strip);
-  art.append(h,t,node("p","SREF "+o.code,{className:"code"}));
+  art.append(h,t);
+  if(o.aesthetics?.length)art.append(node("p",o.aesthetics.join(" · "),{className:"aesthetic-tags"}));
+  art.append(node("p","SREF "+o.code,{className:"code"}));
   if(inCompare)art.append(node("p",o.weight===70?"v9 · weight 70":"v9 · default weight",{className:"tags"}));
   art.append(wrap);return art
 }
@@ -117,25 +119,29 @@ function appendPage(manual=false){
   if(manual)grid.children[start]?.querySelector("button")?.focus();
 }
 function render(){
-  const terms=normalize($("query").value).split(" ").filter(Boolean),weight=$("weight").value;
-  const pin=params.get("card");
+  const terms=normalize($("query").value).replace(/\b(?:greyscale|black and white|black white|b w)\b/g,"grayscale").split(" ").filter(Boolean),weight=$("weight").value;
+  const pin=params.get("card"), aesthetic=$("aesthetic").value;
   const all=items.filter(o=>weight==="all"||(weight==="70") === (o.weight===70));
-  filtered=all.filter(o=>terms.every(t=>o.hay.includes(t)));
+  filtered=all.filter(o=>(!aesthetic||o.aesthetics?.includes(aesthetic))&&terms.every(t=>o.hay.includes(t)));
   if(pin&&!terms.length)filtered.sort((a,b)=>(b.code===pin)-(a.code===pin));
   $("count").textContent=filtered.length.toLocaleString()+" of "+items.length.toLocaleString()+" styles";
-  $("grid").replaceChildren(...(filtered.length?filtered.slice(0,limit).map(o=>card(o)):[node("p","No matches. Try another term or clear the style weight filter.",{className:"empty"})]));
+  $("grid").replaceChildren(...(filtered.length?filtered.slice(0,limit).map(o=>card(o)):[node("p","No matches. Try another search or clear your filters.",{className:"empty"})]));
   $("grid").setAttribute("aria-busy","false");
   watchMore();
   $("compare").hidden=picks.size===0;
   $("comparison").replaceChildren(...Array.from(picks,c=>card(items.find(i=>i.code===c),true)));
 }
 $("query").addEventListener("input",()=>{limit=PAGE_SIZE;render()});
+$("aesthetic").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
 $("weight").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
-$("reset").onclick=()=>{$("query").value="";$("weight").value="all";limit=PAGE_SIZE;render();$("query").focus()};
+$("reset").onclick=()=>{$("query").value="";$("weight").value="all";$("aesthetic").value="";limit=PAGE_SIZE;render();$("query").focus()};
 more.onclick=()=>appendPage(true);
 $("clear-compare").onclick=()=>{picks.clear();render();$("query").focus()};
 fetch("data/catalog.json").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
-  items=data.items.map(o=>({...o,hay:normalize([o.code,o.title||"",...o.tags].join(" "))}));
+  items=data.items.map(o=>({...o,hay:normalize([o.code,o.title||"",...o.tags,...(o.aesthetics||[]),...(o.searchAliases||[])].join(" "))}));
+  const names=[...new Set(items.flatMap(o=>o.aesthetics||[]))].sort((a,b)=>a.localeCompare(b));
+  $("aesthetic").append(...names.map(name=>node("option",name,{value:name})));
+  if(names.includes(params.get("aesthetic")))$("aesthetic").value=params.get("aesthetic");
   if(params.has("q"))$("query").value=params.get("q");
   render()
 }).catch(()=>{$("count").textContent="Could not load styles. Please reload."; $("grid").setAttribute("aria-busy","false")});
