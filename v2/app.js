@@ -128,9 +128,9 @@ function findTerms(input){
     .match(/\b(?:children s book|coloring book)\b|[a-z0-9]+/g)||[]
 }
 function render(){
-  const terms=findTerms($("query").value),weight=$("weight").value;
+  const terms=findTerms($("query").value);
   const pin=params.get("card"), aesthetic=$("aesthetic").value;
-  const all=items.filter(o=>weight==="all"||(weight==="70") === (o.weight===70));
+  const all=items;
   filtered=all.filter(o=>(!aesthetic||o.aesthetics?.includes(aesthetic))&&terms.every(t=>exactIntents.has(t)?o.intents.has(t):o.hay.includes(t)));
   if(pin&&!terms.length)filtered.sort((a,b)=>(b.code===pin)-(a.code===pin));
   $("count").textContent=filtered.length.toLocaleString()+" of "+items.length.toLocaleString()+" styles";
@@ -142,8 +142,7 @@ function render(){
 }
 $("query").addEventListener("input",()=>{limit=PAGE_SIZE;render()});
 $("aesthetic").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
-$("weight").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
-$("reset").onclick=()=>{$("query").value="";$("weight").value="all";$("aesthetic").value="";limit=PAGE_SIZE;render();$("query").focus()};
+$("reset").onclick=()=>{$("query").value="";$("aesthetic").value="";limit=PAGE_SIZE;render();$("query").focus()};
 more.onclick=()=>appendPage(true);
 $("clear-compare").onclick=()=>{picks.clear();render();$("query").focus()};
 fetch("data/catalog.json?v=specific1").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
