@@ -245,7 +245,7 @@ $("aesthetic").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
 $("reset").onclick=()=>{$("query").value="";$("aesthetic").value="";limit=PAGE_SIZE;render();$("query").focus()};
 more.onclick=()=>appendPage(true);
 $("clear-compare").onclick=()=>{picks.clear();render();$("query").focus()};
-fetch("data/catalog.json?v=specific1").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
+fetch("data/catalog.json?v=fresh-dec16-01").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
   items=data.items.map(o=>({...o,intents:new Set(o.tags.map(normalize).filter(t=>exactIntents.has(t))),hay:normalize([o.code,o.title||"",...o.tags,...(o.aesthetics||[]),...(o.searchAliases||[])].join(" "))}));
   const names=[...new Set(items.flatMap(o=>o.aesthetics||[]))].sort((a,b)=>a.localeCompare(b));
   $("aesthetic").append(...names.map(name=>node("option",name,{value:name})));
