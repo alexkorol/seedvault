@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="A visual index of 514 Midjourney v9 style references. Compare four examples per style and copy the code.">
+<title>Seed Vault v2 | Midjourney Style References</title>
+<link rel="canonical" href="https://alexkorol.github.io/seedvault/v2/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://alexkorol.github.io/seedvault/v2/">
+<meta property="og:title" content="Seed Vault v2 | Midjourney Style References">
+<meta property="og:description" content="Explore 514 Midjourney v9 style references. Compare four examples per style and copy the code.">
+<meta property="og:image" content="https://alexkorol.github.io/seedvault/v2/data/images/3691016629/2.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><a class="brand" href="./">Seed Vault</a><a class="old" href="../">v1 catalogue ↗</a></header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <p class="eyebrow">MIDJOURNEY V9 STYLE REFERENCE CATALOGUE</p>
+    <h1 id="title">Find the style you see in your head.</h1>
+    <p>Browse four examples per style and copy an SREF to try it yourself.</p>
+    <details class="method"><summary>About this catalogue</summary><p>All 514 styles use the same source prompt with Midjourney v9. Some use default style weight and others use <code>--sw 70</code>. The settings are marked on comparison cards. Tags describe the examples; they don’t guarantee what the same style will do on a different prompt. The examples are Midjourney-generated.</p></details>
+  </section>
+  <section aria-label="Catalogue controls" class="controls">
+    <label for="query">Search styles</label>
+    <div class="search"><input id="query" type="search" placeholder="Try hazy analog sci-fi city or a code" autocomplete="off"><button id="reset" type="button">Clear</button></div>
+    <label for="weight">Style weight</label>
+    <select id="weight"><option value="all">All styles</option><option value="default">Default weight</option><option value="70">Weight 70</option></select>
+  </section>
+  <section class="compare" id="compare" hidden aria-labelledby="compare-title">
+    <div class="section-top"><h2 id="compare-title">Compare styles</h2><button id="clear-compare" type="button">Clear comparison</button></div>
+    <div class="comparison" id="comparison"></div>
+  </section>
+  <div class="section-top results"><h2>Styles</h2><p id="count">Loading catalogue…</p></div>
+  <noscript>This catalogue needs JavaScript to load and search the styles.</noscript>
+  <div id="grid" class="grid" aria-busy="true"></div>
+  <div class="button-row"><button id="more" type="button" hidden>Show more styles</button></div>
+</main>
+<footer>Seed Vault v2 <span>Independent catalogue · not affiliated with Midjourney</span></footer>
+<p class="sr-only" id="status" role="status" aria-live="polite"></p>
+<dialog id="detail" aria-labelledby="detail-title">
+ <div class="section-top"><h2 id="detail-title"></h2><form method="dialog"><button type="submit">Close</button></form></div><div id="detail-body"></div>
+</dialog>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+ <div class="section-top"><h2 id="copy-title">Copy these settings</h2><form method="dialog"><button type="submit">Close</button></form></div>
+ <textarea id="copy-text" readonly aria-label="Selected Midjourney settings"></textarea>
+</dialog>
+</body>
+</html>
