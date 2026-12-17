@@ -52,3 +52,25 @@ textarea{width:min(520px,77vw);height:90px;margin-top:10px}.sr-only{position:abs
 .save[aria-pressed=true]{color:var(--accent)}
 .viewer-meta>div{display:flex}
 @media(max-width:430px){.brand{font-size:18px}.header-actions .old{font-size:.77rem}#saved-view{font-size:.85rem;padding-inline:.45rem}}
+
+#viewer[open]{width:min(1400px,calc(100vi - 18px));height:min(96dvh,1200px);max-height:96dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;align-content:start;gap:6px;padding:clamp(7px,1.2vw,14px)}
+.viewer-top{margin:0;align-items:center}
+.viewer-top h2{min-width:0}
+.viewer-stage-shell{position:relative;min-width:0;min-height:0;container-type:size}
+.viewer-stage{height:100%;border-radius:6px}
+.style-nav{position:absolute;top:50%;transform:translateY(-50%);width:clamp(40px,4vw,58px);height:clamp(42px,4vw,58px);display:grid;place-items:center;padding:0;border-radius:50%;background:#170d24e8;border-color:#a597b780;font-size:2.35rem;line-height:1;opacity:.25;transition:opacity .18s ease}
+.style-nav:first-of-type{left:clamp(4px,1.3vw,18px);left:max(4px,calc(50% - 50cqh - 3.85rem))}
+.style-nav:last-of-type{right:clamp(4px,1.3vw,18px);right:max(4px,calc(50% - 50cqh - 3.85rem))}
+.viewer-stage-shell:hover .style-nav,.style-nav:focus-visible{opacity:1}
+.style-nav[aria-disabled=true]{visibility:hidden}
+.viewer-nav{gap:clamp(4px,1.2vw,12px);margin:0}
+.viewer-thumbs{display:flex;gap:clamp(3px,.6vw,8px)}
+.viewer-thumbs .viewer-thumb{padding:0;width:clamp(37px,8vw,62px);height:clamp(37px,8dvh,54px);min-height:0;overflow:hidden;line-height:0;border-radius:5px}
+.viewer-thumb img{width:100%;height:100%;object-fit:cover;opacity:.75;display:block}
+.viewer-thumbs .viewer-thumb[aria-current=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.viewer-thumb[aria-current=true] img,.viewer-thumb:hover img{opacity:1}
+.viewer-nav .example-arrow{min-width:32px;min-height:36px;width:36px;font-size:1.35rem;padding:0}
+.viewer-meta{margin:0;gap:4px 9px}
+#viewer-tags{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(hover:none){.style-nav{opacity:.82}}
+@media(prefers-reduced-motion:reduce){.style-nav{transition:none}}

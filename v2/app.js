@@ -9,7 +9,7 @@ function readSaved(){
   }catch{return new Set()}
 }
 const exactIntents=new Set(["coloring book","children s book","eldritch","horror","cybernetic"]);
-let items=[], filtered=[], picks=new Set(), limit=PAGE_SIZE, viewed=null, frame=0, opener=null;
+let items=[], filtered=[], picks=new Set(), limit=PAGE_SIZE, viewed=null, frame=0, opener=null, originCode=null, viewerList=[];
 const params=new URLSearchParams(location.search);
 const normalize=s=>s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/[^a-z0-9]+/g," ").trim();
 const node=(tag,text,props={})=>Object.assign(document.createElement(tag),text===null?props:{textContent:text,...props});
@@ -97,10 +97,13 @@ function showFrame(next){
   const img=image(viewed,frame,title(viewed)+" · example "+(frame+1));
   img.loading="eager";img.draggable=false;
   $("viewer-stage").replaceChildren(img);
-  $("viewer-position").textContent=(frame+1)+" / 4";
+  $("viewer-position").textContent=title(viewed)+", example "+(frame+1)+" of 4";
+  for(const [i,thumb] of [...$("viewer-thumbs").children].entries()){
+    if(i===frame)thumb.setAttribute("aria-current","true");else thumb.removeAttribute("aria-current");
+  }
 }
-function openViewer(o,i,trigger){
-  viewed=o;opener=trigger;
+function showStyle(o,i){
+  viewed=o;
   $("viewer-title").textContent=title(o);
   $("viewer-tags").textContent=o.tags.join(" · ");
   $("viewer-copy").replaceChildren(copyButton(o));
@@ -108,17 +111,46 @@ function openViewer(o,i,trigger){
   $("viewer-link").href="?card="+o.code;
   $("viewer-code").textContent=pickText(o);
   $("viewer").querySelector(".viewer-feedback").textContent="";
+  $("viewer-thumbs").replaceChildren(...[0,1,2,3].map(j=>{
+    const b=btn(null,()=>showFrame(j),{className:"viewer-thumb"});
+    b.setAttribute("aria-label","Show example "+(j+1));
+    b.append(image(o,j,""));return b;
+  }));
+  const at=viewerList.findIndex(x=>x.code===o.code);
+  $("style-prev").setAttribute("aria-disabled",String(at<=0));
+  $("style-next").setAttribute("aria-disabled",String(at<0||at===viewerList.length-1));
   showFrame(i);
+}
+function openViewer(o,i,trigger,inCompare){
+  opener=trigger;originCode=o.code;
+  viewerList=inCompare?[...picks].map(code=>items.find(x=>x.code===code)).filter(Boolean):filtered.slice();
+  if(!viewerList.some(x=>x.code===o.code))viewerList=[o];
+  showStyle(o,i);
   $("viewer").showModal();
+}
+function moveStyle(step){
+  const at=viewerList.findIndex(x=>x.code===viewed.code),next=viewerList[at+step];
+  if(!next)return;
+  showStyle(next,next.cover);
+  $("viewer").querySelector(".viewer-feedback").textContent=title(next);
 }
 $("viewer-prev").onclick=()=>showFrame(frame-1);
 $("viewer-next").onclick=()=>showFrame(frame+1);
+$("style-prev").onclick=()=>moveStyle(-1);
+$("style-next").onclick=()=>moveStyle(1);
 $("viewer").addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
-    e.preventDefault();showFrame(frame+(e.key==="ArrowLeft"?-1:1));
+    e.preventDefault();
+    const step=e.key==="ArrowLeft"?-1:1;
+    if(e.shiftKey)moveStyle(step);else showFrame(frame+step);
   }
 });
-$("viewer").addEventListener("close",()=>{if(opener)(opener.isConnected?opener:$("saved-view")).focus({preventScroll:true});opener=null});
+$("viewer").addEventListener("close",()=>{
+  const container=opener?.closest("#comparison")||$("grid");
+  const next=viewed?.code!==originCode&&[...container.children].find(card=>card.dataset.code===viewed?.code)?.querySelector(".hero");
+  (next||(opener?.isConnected?opener:$("saved-view")))?.focus({preventScroll:!next});
+  opener=null;originCode=null;
+});
 let swipe;
 $("viewer-stage").addEventListener("touchstart",e=>{swipe=e.touches.length===1?e.touches[0]:null},{passive:true});
 $("viewer-stage").addEventListener("touchend",e=>{
@@ -131,12 +163,12 @@ function card(o,inCompare=false){
   const cover=o.cover;
   const art=node("article",null,{className:"card"});
   art.dataset.code=o.code;
-  const hero=btn(null,()=>openViewer(o,cover,hero),{className:"hero"});
+  const hero=btn(null,()=>openViewer(o,cover,hero,inCompare),{className:"hero"});
   hero.setAttribute("aria-label","View cover for "+title(o));
   hero.append(image(o,cover,title(o)));
   const strip=node("div",null,{className:"strip"});
   if(!inCompare)for(const i of [0,1,2,3].filter(i=>i!==cover)){
-    const mini=btn(null,()=>openViewer(o,i,mini),{className:"mini"});
+    const mini=btn(null,()=>openViewer(o,i,mini,inCompare),{className:"mini"});
     mini.setAttribute("aria-label","View example "+(i+1)+" for "+title(o));
     mini.dataset.frame=i;mini.append(image(o,i,""));strip.append(mini);
   }
