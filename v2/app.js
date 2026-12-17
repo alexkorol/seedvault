@@ -1,6 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
-let items=[], filtered=[], picks=new Set(), limit=24, viewed=null, frame=0, opener=null;
+const PAGE_SIZE=24;
+let items=[], filtered=[], picks=new Set(), limit=PAGE_SIZE, viewed=null, frame=0, opener=null;
 const params=new URLSearchParams(location.search);
 const normalize=s=>s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/[^a-z0-9]+/g," ").trim();
 const node=(tag,text,props={})=>Object.assign(document.createElement(tag),text===null?props:{textContent:text,...props});
@@ -90,6 +91,31 @@ function card(o,inCompare=false){
   if(inCompare)art.append(node("p",o.weight===70?"v9 · weight 70":"v9 · default weight",{className:"tags"}));
   art.append(wrap);return art
 }
+const sentinel=$("more-sentinel"), more=$("more");
+const observer="IntersectionObserver" in window
+  ? new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting))appendPage();
+    },{rootMargin:"0px 0px 560px 0px"})
+  : null;
+function watchMore(){
+  const remaining=limit<filtered.length;
+  if(observer){
+    observer.disconnect();
+    observer.takeRecords();
+    sentinel.hidden=!remaining;
+    if(remaining)observer.observe(sentinel);
+  }
+  more.hidden=!remaining||!!observer;
+}
+function appendPage(manual=false){
+  const start=limit;
+  if(start>=filtered.length)return;
+  limit=Math.min(start+PAGE_SIZE,filtered.length);
+  const grid=$("grid");
+  grid.append(...filtered.slice(start,limit).map(o=>card(o)));
+  watchMore();
+  if(manual)grid.children[start]?.querySelector("button")?.focus();
+}
 function render(){
   const terms=normalize($("query").value).split(" ").filter(Boolean),weight=$("weight").value;
   const pin=params.get("card");
@@ -99,14 +125,14 @@ function render(){
   $("count").textContent=filtered.length.toLocaleString()+" of "+items.length.toLocaleString()+" styles";
   $("grid").replaceChildren(...(filtered.length?filtered.slice(0,limit).map(o=>card(o)):[node("p","No matches. Try another term or clear the style weight filter.",{className:"empty"})]));
   $("grid").setAttribute("aria-busy","false");
-  $("more").hidden=limit>=filtered.length;
+  watchMore();
   $("compare").hidden=picks.size===0;
   $("comparison").replaceChildren(...Array.from(picks,c=>card(items.find(i=>i.code===c),true)));
 }
-$("query").addEventListener("input",()=>{limit=24;render()});
-$("weight").addEventListener("change",()=>{limit=24;render()});
-$("reset").onclick=()=>{$("query").value="";$("weight").value="all";limit=24;render();$("query").focus()};
-$("more").onclick=()=>{const n=limit;limit+=24;render();$("grid").children[n]?.querySelector("button")?.focus()};
+$("query").addEventListener("input",()=>{limit=PAGE_SIZE;render()});
+$("weight").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
+$("reset").onclick=()=>{$("query").value="";$("weight").value="all";limit=PAGE_SIZE;render();$("query").focus()};
+more.onclick=()=>appendPage(true);
 $("clear-compare").onclick=()=>{picks.clear();render();$("query").focus()};
 fetch("data/catalog.json").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
   items=data.items.map(o=>({...o,hay:normalize([o.code,o.title||"",...o.tags].join(" "))}));
