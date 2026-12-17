@@ -14,11 +14,11 @@
 <meta property="og:image" content="https://alexkorol.github.io/seedvault/v2/data/images/3691016629/2.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=controls1">
-<script defer src="app.js?v=controls1"></script>
+<link rel="stylesheet" href="app.css?v=saved1">
+<script defer src="app.js?v=saved1"></script>
 </head>
 <body>
-<header><a class="brand" href="./">Seed Vault</a><a class="old" href="../">v1 catalogue ↗</a></header>
+<header><a class="brand" href="./">Seed Vault</a><div class="header-actions"><button id="saved-view" type="button" aria-pressed="false">Saved <span id="saved-count">0</span></button><a class="old" href="../">v1 catalogue ↗</a></div></header>
 <main>
   <section class="intro" aria-labelledby="title">
     <h1 id="title">Midjourney style references</h1>
@@ -34,7 +34,7 @@
     <div class="section-top"><h2 id="compare-title">Compare styles</h2><button id="clear-compare" type="button">Clear comparison</button></div>
     <div class="comparison" id="comparison"></div>
   </section>
-  <div class="section-top results"><h2>Styles</h2><p id="count">Loading catalogue…</p></div>
+  <div class="section-top results"><h2 id="results-title">Styles</h2><p id="count">Loading catalogue…</p></div>
   <noscript>This catalogue needs JavaScript to load and search the styles.</noscript>
   <div id="grid" class="grid" aria-busy="true"></div>
   <div id="more-sentinel" style="height:1px" aria-hidden="true" hidden></div>
@@ -46,7 +46,7 @@
  <div class="viewer-top"><h2 id="viewer-title"></h2><form method="dialog"><button type="submit" autofocus>Close</button></form></div>
  <div id="viewer-stage" class="viewer-stage"></div>
  <div class="viewer-nav" aria-label="Image navigation"><button id="viewer-prev" type="button" aria-label="Previous example">←</button><span id="viewer-position" aria-live="polite"></span><button id="viewer-next" type="button" aria-label="Next example">→</button></div>
- <div class="viewer-meta"><div id="viewer-copy"></div><code id="viewer-code"></code><a id="viewer-link">Link to this style</a></div>
+ <div class="viewer-meta"><div id="viewer-copy"></div><div id="viewer-save"></div><code id="viewer-code"></code><a id="viewer-link">Link to this style</a></div>
  <p class="viewer-feedback sr-only" role="status"></p>
  <p id="viewer-tags" class="tags"></p>
 </dialog>

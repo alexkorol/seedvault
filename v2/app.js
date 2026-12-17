@@ -1,6 +1,13 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const PAGE_SIZE=24;
+const PAGE_SIZE=24, SAVE_KEY="seedvault.v2.saved-styles";
+let saved=readSaved(), savedOnly=false, previousFilters=null;
+function readSaved(){
+  try{
+    const data=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");
+    return new Set(Array.isArray(data)?data.filter(x=>typeof x==="string"&&/^\d{1,12}$/.test(x)):[]);
+  }catch{return new Set()}
+}
 const exactIntents=new Set(["coloring book","children s book","eldritch","horror","cybernetic"]);
 let items=[], filtered=[], picks=new Set(), limit=PAGE_SIZE, viewed=null, frame=0, opener=null;
 const params=new URLSearchParams(location.search);
@@ -11,6 +18,61 @@ const image=(o,i,alt)=>node("img",null,{src:"data/images/"+o.code+"/"+(i+1)+".we
 const title=o=>o.title||"SREF "+o.code;
 const pickText=o=>"--sref "+o.code;
 function say(s){$("status").textContent=s}
+function syncSaveButton(b){
+  const active=saved.has(b.dataset.save);
+  b.querySelector("span").textContent=active?"Saved":"Save";
+  b.setAttribute("aria-pressed",String(active));
+  b.setAttribute("aria-label",(active?"Unsave ":"Save ")+b.dataset.styleTitle);
+}
+function syncSaved(){
+  $("saved-count").textContent=saved.size.toLocaleString();
+  $("saved-view").setAttribute("aria-pressed",String(savedOnly));
+  for(const b of document.querySelectorAll("button[data-save]"))syncSaveButton(b);
+}
+function saveButton(o){
+  const b=btn(null,()=>toggleSaved(o,b),{className:"save"});
+  b.dataset.save=o.code;b.dataset.styleTitle=title(o);
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 16 16");svg.setAttribute("aria-hidden","true");
+  const path=document.createElementNS(svg.namespaceURI,"path");
+  path.setAttribute("d","M4 2h8v12l-4-3-4 3z");
+  svg.append(path);b.append(svg,node("span","Save"));syncSaveButton(b);return b;
+}
+function toggleSaved(o,b){
+  const adding=!saved.has(o.code);
+  if(adding)saved.add(o.code);else saved.delete(o.code);
+  let persisted=true;
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify([...saved]))}catch{persisted=false}
+  const view=b.closest("dialog");
+  if(savedOnly){
+    const at=[...$("grid").children].findIndex(c=>c.dataset.code===o.code);
+    render();
+    if(!view&&!b.isConnected){
+      const next=$("grid").children[Math.min(at,$("grid").children.length-1)]?.querySelector(".save");
+      (next||$("saved-view")).focus({preventScroll:true});
+    }
+  }else syncSaved();
+  const result=(adding?(persisted?"Saved ":"Saved for this visit: "):"Removed from saved styles: ")+title(o);
+  if(view)view.querySelector(".viewer-feedback").textContent=result;else say(result);
+}
+$("saved-view").onclick=()=>{
+  if(!items.length)return;
+  if(!savedOnly){
+    previousFilters={query:$("query").value,aesthetic:$("aesthetic").value,limit};
+    $("query").value="";$("aesthetic").value="";limit=PAGE_SIZE;
+    savedOnly=true;
+  }else{
+    savedOnly=false;
+    $("query").value=previousFilters.query;$("aesthetic").value=previousFilters.aesthetic;limit=previousFilters.limit;
+  }
+  render();
+};
+window.addEventListener("storage",e=>{
+  if(e.key===null||e.key===SAVE_KEY){
+    saved=readSaved();
+    if(savedOnly)render();else syncSaved();
+  }
+});
 function copyButton(o){
   let timeout;
   const b=btn("Copy SREF",async()=>{
@@ -42,6 +104,7 @@ function openViewer(o,i,trigger){
   $("viewer-title").textContent=title(o);
   $("viewer-tags").textContent=o.tags.join(" · ");
   $("viewer-copy").replaceChildren(copyButton(o));
+  $("viewer-save").replaceChildren(saveButton(o));
   $("viewer-link").href="?card="+o.code;
   $("viewer-code").textContent=pickText(o);
   $("viewer").querySelector(".viewer-feedback").textContent="";
@@ -55,7 +118,7 @@ $("viewer").addEventListener("keydown",e=>{
     e.preventDefault();showFrame(frame+(e.key==="ArrowLeft"?-1:1));
   }
 });
-$("viewer").addEventListener("close",()=>{opener?.focus({preventScroll:true});opener=null});
+$("viewer").addEventListener("close",()=>{if(opener)(opener.isConnected?opener:$("saved-view")).focus({preventScroll:true});opener=null});
 let swipe;
 $("viewer-stage").addEventListener("touchstart",e=>{swipe=e.touches.length===1?e.touches[0]:null},{passive:true});
 $("viewer-stage").addEventListener("touchend",e=>{
@@ -86,7 +149,7 @@ function card(o,inCompare=false){
     render()
   });
   choose.setAttribute("aria-pressed",picks.has(o.code));choose.setAttribute("aria-label",(picks.has(o.code)?"Remove ":"Compare ")+o.code);
-  const wrap=node("div",null,{className:"actions"});wrap.append(cp,choose);
+  const wrap=node("div",null,{className:"actions"});wrap.append(cp,saveButton(o),choose);
   art.append(hero);if(!inCompare)art.append(strip);
   art.append(h,t);
   if(o.aesthetics?.length)art.append(node("p",o.aesthetics.join(" · "),{className:"aesthetic-tags"}));
@@ -130,15 +193,18 @@ function findTerms(input){
 function render(){
   const terms=findTerms($("query").value);
   const pin=params.get("card"), aesthetic=$("aesthetic").value;
-  const all=items;
+  const savedOrder=new Map([...saved].map((code,i)=>[code,i]));
+  const all=savedOnly?[...items].filter(o=>saved.has(o.code)).sort((a,b)=>savedOrder.get(b.code)-savedOrder.get(a.code)):items;
   filtered=all.filter(o=>(!aesthetic||o.aesthetics?.includes(aesthetic))&&terms.every(t=>exactIntents.has(t)?o.intents.has(t):o.hay.includes(t)));
-  if(pin&&!terms.length)filtered.sort((a,b)=>(b.code===pin)-(a.code===pin));
-  $("count").textContent=filtered.length.toLocaleString()+" of "+items.length.toLocaleString()+" styles";
-  $("grid").replaceChildren(...(filtered.length?filtered.slice(0,limit).map(o=>card(o)):[node("p","No matches. Try another search or clear your filters.",{className:"empty"})]));
+  if(!savedOnly&&pin&&!terms.length)filtered.sort((a,b)=>(b.code===pin)-(a.code===pin));
+  $("results-title").textContent=savedOnly?"Saved styles":"Styles";
+  $("count").textContent=filtered.length.toLocaleString()+" of "+all.length.toLocaleString()+" styles";
+  $("grid").replaceChildren(...(filtered.length?filtered.slice(0,limit).map(o=>card(o)):[node("p",savedOnly&&!all.length?"No saves yet. Go back and save a style you like.":"No matches. Try another search or clear your filters.",{className:"empty"})]));
   $("grid").setAttribute("aria-busy","false");
   watchMore();
   $("compare").hidden=picks.size===0;
   $("comparison").replaceChildren(...Array.from(picks,c=>card(items.find(i=>i.code===c),true)));
+  syncSaved();
 }
 $("query").addEventListener("input",()=>{limit=PAGE_SIZE;render()});
 $("aesthetic").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
