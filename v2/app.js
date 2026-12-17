@@ -137,7 +137,7 @@ $("weight").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
 $("reset").onclick=()=>{$("query").value="";$("weight").value="all";$("aesthetic").value="";limit=PAGE_SIZE;render();$("query").focus()};
 more.onclick=()=>appendPage(true);
 $("clear-compare").onclick=()=>{picks.clear();render();$("query").focus()};
-fetch("data/catalog.json").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
+fetch("data/catalog.json?v=discovery1").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
   items=data.items.map(o=>({...o,hay:normalize([o.code,o.title||"",...o.tags,...(o.aesthetics||[]),...(o.searchAliases||[])].join(" "))}));
   const names=[...new Set(items.flatMap(o=>o.aesthetics||[]))].sort((a,b)=>a.localeCompare(b));
   $("aesthetic").append(...names.map(name=>node("option",name,{value:name})));
