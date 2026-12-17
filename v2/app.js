@@ -106,6 +106,7 @@ function showStyle(o,i){
   viewed=o;
   $("viewer-title").textContent=title(o);
   $("viewer-tags").textContent=o.tags.join(" · ");
+  $("viewer-tags").parentElement.scrollTop=0;
   $("viewer-copy").replaceChildren(copyButton(o));
   $("viewer-save").replaceChildren(saveButton(o));
   $("viewer-link").href="?card="+o.code;
@@ -125,6 +126,7 @@ function openViewer(o,i,trigger,inCompare){
   opener=trigger;originCode=o.code;
   viewerList=inCompare?[...picks].map(code=>items.find(x=>x.code===code)).filter(Boolean):filtered.slice();
   if(!viewerList.some(x=>x.code===o.code))viewerList=[o];
+  $("viewer-descriptors").open=false;
   showStyle(o,i);
   $("viewer").showModal();
 }

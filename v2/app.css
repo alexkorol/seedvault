@@ -79,6 +79,10 @@ textarea{width:min(520px,77vw);height:90px;margin-top:10px}.sr-only{position:abs
 .viewer-thumb[aria-current=true] img,.viewer-thumb:hover img{opacity:1}
 .viewer-nav .example-arrow{min-width:36px;min-height:36px;width:36px;height:36px}
 .viewer-meta{margin:0;gap:4px 9px}
-#viewer-tags{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#viewer-descriptors{min-width:0;color:var(--muted);font-size:.85rem}
+#viewer-descriptors summary{width:fit-content;min-height:30px;padding:4px 5px;line-height:22px;color:var(--accent)}
+.descriptor-list{max-height:min(23dvh,160px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:6px 8px;margin:2px 0 0;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.descriptor-list:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#viewer-tags{overflow-wrap:anywhere}
 @media(hover:none){.style-nav{opacity:.9}.viewer-nav .example-arrow{min-width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){.style-nav{transition:none}}
