@@ -1,6 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const PAGE_SIZE=24;
+const exactIntents=new Set(["coloring book","children s book","eldritch","horror","cybernetic"]);
 let items=[], filtered=[], picks=new Set(), limit=PAGE_SIZE, viewed=null, frame=0, opener=null;
 const params=new URLSearchParams(location.search);
 const normalize=s=>s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/[^a-z0-9]+/g," ").trim();
@@ -118,11 +119,19 @@ function appendPage(manual=false){
   watchMore();
   if(manual)grid.children[start]?.querySelector("button")?.focus();
 }
+function findTerms(input){
+  return normalize(input)
+    .replace(/\b(?:greyscale|black and white|black white|b w)\b/g,"grayscale")
+    .replace(/\beldrich\b/g,"eldritch")
+    .replace(/\b(?:children s|childrens|children|picture) books?\b/g,"children s book")
+    .replace(/\b(?:coloring|colouring) books?\b/g,"coloring book")
+    .match(/\b(?:children s book|coloring book)\b|[a-z0-9]+/g)||[]
+}
 function render(){
-  const terms=normalize($("query").value).replace(/\b(?:greyscale|black and white|black white|b w)\b/g,"grayscale").split(" ").filter(Boolean),weight=$("weight").value;
+  const terms=findTerms($("query").value),weight=$("weight").value;
   const pin=params.get("card"), aesthetic=$("aesthetic").value;
   const all=items.filter(o=>weight==="all"||(weight==="70") === (o.weight===70));
-  filtered=all.filter(o=>(!aesthetic||o.aesthetics?.includes(aesthetic))&&terms.every(t=>o.hay.includes(t)));
+  filtered=all.filter(o=>(!aesthetic||o.aesthetics?.includes(aesthetic))&&terms.every(t=>exactIntents.has(t)?o.intents.has(t):o.hay.includes(t)));
   if(pin&&!terms.length)filtered.sort((a,b)=>(b.code===pin)-(a.code===pin));
   $("count").textContent=filtered.length.toLocaleString()+" of "+items.length.toLocaleString()+" styles";
   $("grid").replaceChildren(...(filtered.length?filtered.slice(0,limit).map(o=>card(o)):[node("p","No matches. Try another search or clear your filters.",{className:"empty"})]));
@@ -137,8 +146,8 @@ $("weight").addEventListener("change",()=>{limit=PAGE_SIZE;render()});
 $("reset").onclick=()=>{$("query").value="";$("weight").value="all";$("aesthetic").value="";limit=PAGE_SIZE;render();$("query").focus()};
 more.onclick=()=>appendPage(true);
 $("clear-compare").onclick=()=>{picks.clear();render();$("query").focus()};
-fetch("data/catalog.json?v=discovery1").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
-  items=data.items.map(o=>({...o,hay:normalize([o.code,o.title||"",...o.tags,...(o.aesthetics||[]),...(o.searchAliases||[])].join(" "))}));
+fetch("data/catalog.json?v=specific1").then(response=>{if(!response.ok)throw Error("load");return response.json()}).then(data=>{
+  items=data.items.map(o=>({...o,intents:new Set(o.tags.map(normalize).filter(t=>exactIntents.has(t))),hay:normalize([o.code,o.title||"",...o.tags,...(o.aesthetics||[]),...(o.searchAliases||[])].join(" "))}));
   const names=[...new Set(items.flatMap(o=>o.aesthetics||[]))].sort((a,b)=>a.localeCompare(b));
   $("aesthetic").append(...names.map(name=>node("option",name,{value:name})));
   if(names.includes(params.get("aesthetic")))$("aesthetic").value=params.get("aesthetic");
