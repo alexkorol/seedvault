@@ -45,8 +45,11 @@ textarea{width:min(520px,77vw);height:90px;margin-top:10px}.sr-only{position:abs
 
 .header-actions{display:flex;align-items:center;gap:clamp(7px,2vw,15px)}
 .header-actions .old{white-space:nowrap}
-#saved-count{min-width:1.15em;display:inline-block;text-align:center;color:var(--accent);font-variant-numeric:tabular-nums}
-.save{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+#saved-count{min-width:3ch;display:inline-block;text-align:center;color:var(--accent);font-variant-numeric:tabular-nums}
+.save{display:inline-grid;grid-template-columns:14px auto;align-items:center;justify-content:center;column-gap:4px;white-space:nowrap}
+.save svg{grid-area:1/1}
+.save span,.save::after{grid-area:1/2;text-align:start}
+.save::after{content:"Saved";visibility:hidden}
 .save svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.45}
 .save[aria-pressed=true] svg{fill:currentColor}
 .save[aria-pressed=true]{color:var(--accent)}
