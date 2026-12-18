@@ -382,10 +382,16 @@ $("viewer").addEventListener("close", () => {
   }
 });
 $("viewer").addEventListener("keydown", e => {
+  if (!$("viewer").open || !viewed || e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+  // Leave typing, native activation and widget-specific arrow behavior alone.
+  const target = e.target;
+  if (target.isContentEditable || target.closest?.("input, textarea, select, button, a[href], summary, [role=button], [role=tab], [role=slider], [role=spinbutton], [role=checkbox], [role=switch], [role=combobox], [role=listbox], [role=textbox], [role=radio], [role=menuitem]")) return;
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
     e.preventDefault();
-    const step = e.key === "ArrowLeft" ? -1 : 1;
-    if (e.shiftKey) moveStyle(step); else showFrame(frame + step);
+    moveStyle(e.key === "ArrowLeft" ? -1 : 1);
+  } else if (e.key === " " || e.key === "Spacebar") {
+    e.preventDefault();
+    showFrame(frame + 1);
   }
 });
 

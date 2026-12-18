@@ -14,8 +14,8 @@
 <meta property="og:image" content="https://alexkorol.github.io/seedvault/v2/data/images/3691016629/2.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=normalized-stage-dec18">
-<script defer src="app.js?v=normalized-stage-dec18"></script>
+<link rel="stylesheet" href="app.css?v=carousel-dec19">
+<script defer src="app.js?v=carousel-dec19"></script>
 </head>
 <body>
 <header class="topbar">
@@ -93,23 +93,23 @@
 <dialog id="viewer" aria-labelledby="viewer-title">
   <div class="viewer-top">
     <div class="viewer-title-group">
-      <h2 id="viewer-title"></h2>
+      <h2 id="viewer-title" tabindex="-1" autofocus></h2>
       <div id="viewer-swatches" class="swatches" aria-hidden="true"></div>
     </div>
-    <form method="dialog"><button class="ghost-btn" type="submit" autofocus>Close <kbd>Esc</kbd></button></form>
+    <form method="dialog"><button class="ghost-btn" type="submit">Close <kbd>Esc</kbd></button></form>
   </div>
 
   <div class="viewer-stage-shell">
     <div id="viewer-stage" class="viewer-stage"></div>
-    <button id="style-prev" class="style-nav" type="button" aria-label="Previous style" title="Previous style (Shift + Left)" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-    <button id="style-next" class="style-nav" type="button" aria-label="Next style" title="Next style (Shift + Right)" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+    <button id="style-prev" class="style-nav" type="button" aria-label="Previous style" title="Previous style (Left arrow)" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <button id="style-next" class="style-nav" type="button" aria-label="Next style" title="Next style (Right arrow)" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
   </div>
 
   <div class="viewer-controls-bar">
     <div class="viewer-nav" role="group" aria-label="Examples in this style">
       <button id="viewer-prev" class="example-arrow" type="button" aria-label="Previous example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
       <div id="viewer-thumbs" class="viewer-thumbs"></div>
-      <button id="viewer-next" class="example-arrow" type="button" aria-label="Next example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+      <button id="viewer-next" class="example-arrow" type="button" aria-label="Next example" title="Next example (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
       <span id="viewer-position" class="sr-only" aria-live="polite"></span>
     </div>
 
