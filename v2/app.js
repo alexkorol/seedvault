@@ -311,6 +311,8 @@ function showFrame(next) {
 function showStyle(o, i) {
   viewed = o;
   $("viewer-title").textContent = displayTitle(o);
+  $("viewer-title").title = displayTitle(o);
+  $("viewer-info").scrollTop = 0;
   renderSwatchNodes($("viewer-swatches"), swatchCache.get(o.code) || fallbackSwatches(o));
   $("viewer-copy").replaceChildren(srefChip(o, true));
   $("viewer-mix").replaceChildren(mixIconBtn(o, true));
