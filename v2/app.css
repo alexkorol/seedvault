@@ -1127,3 +1127,11 @@ footer a { color: var(--ink-dim); }
     grid-template-columns: 1fr;
   }
 }
+
+.viewer-description {
+  margin: 3px 0 8px;
+  color: var(--ink-dim);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}

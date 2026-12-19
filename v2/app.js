@@ -313,6 +313,9 @@ function showStyle(o, i) {
   $("viewer-title").textContent = displayTitle(o);
   $("viewer-title").title = displayTitle(o);
   $("viewer-info").scrollTop = 0;
+  const description = $("viewer-description");
+  description.textContent = typeof o.description === "string" ? o.description : "";
+  description.hidden = !description.textContent;
   renderSwatchNodes($("viewer-swatches"), swatchCache.get(o.code) || fallbackSwatches(o));
   $("viewer-copy").replaceChildren(srefChip(o, true));
   $("viewer-mix").replaceChildren(mixIconBtn(o, true));
@@ -607,14 +610,14 @@ for (const chip of document.querySelectorAll(".sw-chip")) {
   };
 }
 
-fetch("data/catalog.json?v=sharp-744-1").then(r => { if (!r.ok) throw Error("load"); return r.json(); }).then(data => {
+fetch("data/catalog.json?v=reviewed-789-1").then(r => { if (!r.ok) throw Error("load"); return r.json(); }).then(data => {
   items = data.items.map(o => {
     const normTags = [...(o.aesthetics || []), ...(o.tags || [])].map(normalize).filter(t => t && !COLOR_HEX[t]);
     return {
       ...o,
       tagSet: new Set(normTags),
       intents: new Set((o.tags || []).map(normalize).filter(t => exactIntents.has(t))),
-      hay: normalize([o.code, o.title || "", ...(o.tags || []), ...(o.aesthetics || []), ...(o.searchAliases || [])].join(" "))
+      hay: normalize([o.code, o.title || "", o.description || "", ...(o.tags || []), ...(o.aesthetics || []), ...(o.searchAliases || [])].join(" "))
     };
   });
   // Put Blade Runner 3691016629 up front when unpinned so Row 1 leads with a signature look
