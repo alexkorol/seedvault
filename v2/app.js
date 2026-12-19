@@ -374,7 +374,33 @@ $("viewer-prev").onclick = () => showFrame(frame - 1);
 $("viewer-next").onclick = () => showFrame(frame + 1);
 $("style-prev").onclick = () => moveStyle(-1);
 $("style-next").onclick = () => moveStyle(1);
-$("viewer").addEventListener("close", () => {
+const viewerDialog = $("viewer");
+let backdropPress = false;
+
+function isViewerBackdrop(e) {
+  if (e.target !== viewerDialog) return false;
+  const { left, top, right, bottom } = viewerDialog.getBoundingClientRect();
+  return e.clientX < left || e.clientX >= right || e.clientY < top || e.clientY >= bottom;
+}
+
+viewerDialog.addEventListener("pointerdown", e => {
+  backdropPress = e.isPrimary && e.button === 0 && isViewerBackdrop(e);
+});
+viewerDialog.addEventListener("pointercancel", () => { backdropPress = false; });
+viewerDialog.addEventListener("click", e => {
+  const dismiss = backdropPress && isViewerBackdrop(e);
+  backdropPress = false;
+  if (dismiss && viewerDialog.open) viewerDialog.close();
+});
+viewerDialog.addEventListener("close", () => {
+  if (viewerDialog.open) return;
+  backdropPress = false;
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  else if (document.activeElement === document.body) {
+    (document.querySelector(`.card[data-code="${CSS.escape(originCode || "")}"] .hero`) || $("query")).focus({ preventScroll: true });
+  }
+  opener = null;
+  originCode = null;
   if (params.has("card")) {
     params.delete("card");
     const qs = params.toString();
@@ -382,7 +408,12 @@ $("viewer").addEventListener("close", () => {
   }
 });
 $("viewer").addEventListener("keydown", e => {
-  if (!$("viewer").open || !viewed || e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!viewerDialog.open || !viewed || e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    viewerDialog.close();
+    return;
+  }
   // Leave typing, native activation and widget-specific arrow behavior alone.
   const target = e.target;
   if (target.isContentEditable || target.closest?.("input, textarea, select, button, a[href], summary, [role=button], [role=tab], [role=slider], [role=spinbutton], [role=checkbox], [role=switch], [role=combobox], [role=listbox], [role=textbox], [role=radio], [role=menuitem]")) return;
