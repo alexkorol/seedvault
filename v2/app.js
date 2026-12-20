@@ -610,7 +610,7 @@ for (const chip of document.querySelectorAll(".sw-chip")) {
   };
 }
 
-fetch("data/catalog.json?v=reviewed-982-1").then(r => { if (!r.ok) throw Error("load"); return r.json(); }).then(data => {
+fetch("data/catalog.json?v=reviewed-992-1").then(r => { if (!r.ok) throw Error("load"); return r.json(); }).then(data => {
   items = data.items.map(o => {
     const normTags = [...(o.aesthetics || []), ...(o.tags || [])].map(normalize).filter(t => t && !COLOR_HEX[t]);
     return {
