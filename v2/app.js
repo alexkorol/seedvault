@@ -610,7 +610,7 @@ for (const chip of document.querySelectorAll(".sw-chip")) {
   };
 }
 
-fetch("data/catalog.json?v=reviewed-1136-1").then(r => { if (!r.ok) throw Error("load"); return r.json(); }).then(data => {
+fetch("data/catalog.json?v=ranked-1136-1").then(r => { if (!r.ok) throw Error("load"); return r.json(); }).then(data => {
   items = data.items.map(o => {
     const normTags = [...(o.aesthetics || []), ...(o.tags || [])].map(normalize).filter(t => t && !COLOR_HEX[t]);
     return {
@@ -620,9 +620,9 @@ fetch("data/catalog.json?v=reviewed-1136-1").then(r => { if (!r.ok) throw Error(
       hay: normalize([o.code, o.title || "", o.description || "", ...(o.tags || []), ...(o.aesthetics || []), ...(o.searchAliases || [])].join(" "))
     };
   });
-  // Put Blade Runner 3691016629 up front when unpinned so Row 1 leads with a signature look
-  const pin = params.get("card") || "3691016629";
-  items.sort((a, b) => (b.code === pin) - (a.code === pin));
+  // Preserve the published quality-ranked order; explicit card links still pin their target.
+  const pin = params.get("card");
+  if (pin) items.sort((a, b) => (b.code === pin) - (a.code === pin));
 
   const names = [...new Set(items.flatMap(o => o.aesthetics || []))].sort((a, b) => a.localeCompare(b));
   $("aesthetic").append(...names.map(name => node("option", name, { value: name })));
