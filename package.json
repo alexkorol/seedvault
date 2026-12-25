@@ -16,7 +16,8 @@
   "scripts": {
     "start": "react-scripts start",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d build --add",
+    "deploy": "node scripts/deploy_safe.js --gh-pages-cmd \"gh-pages -d build --add\"",
+    "deploy:check": "node scripts/deploy_safe.js --check-only",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
