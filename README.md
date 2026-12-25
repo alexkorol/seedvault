@@ -1,16 +1,16 @@
-# Seed Vault - Midjourney v6 SREF Catalogue
+# Seed Vault (Archived Legacy v1 Source)
 
-This branch holds the source of the original [Midjourney v6 catalogue](https://alexkorol.github.io/seedvault/). The current [V9 catalogue](https://alexkorol.github.io/seedvault/v2/) lives on the `gh-pages` branch.
+This `main` branch holds the archived legacy v1 React source for the original [Seed Vault root archive](https://alexkorol.github.io/seedvault/).
 
-This project is a React application that serves as a catalogue for Midjourney v6 SREF seeds/codes, referred to as a "Seed Vault". It includes a dark/light mode switch and sample cards for SREFs.
+The active **[Seed Vault v2 (Midjourney V9) catalogue](https://alexkorol.github.io/seedvault/v2/)** lives on the `gh-pages` branch under `v2/`.
 
-## Features
+## What This Legacy App Includes
 
-- **Dark/Light Mode Switch**: Toggle between dark and light themes for the application.
-- **SREF Cards**: Display sample SREFs with images, descriptions and tags.
+- **Dark/Light Mode Switch**: Toggle between dark and light themes (`src/ThemeToggle.js`).
+- **SREF Cards**: Displays the 96 legacy sample cards from `src/data/srefs.json` with preview images, descriptions, and tags.
 - **Interactive Elements**:
-  - Clicking on a card copies its SREF parameter (`--sref <number>`) to the clipboard.
-  - Clicking on a tag shows only the cards with that tag.
+  - Clicking a card copies its SREF parameter (` --sref <number>`) to the clipboard and displays a confirmation banner.
+  - Clicking a tag filters the grid to cards containing that tag; clicking the active tag bubble clears the filter.
 
 ## Getting Started
 
@@ -21,7 +21,7 @@ This project is a React application that serves as a catalogue for Midjourney v6
 
 ### Installation
 
-1. Clone the repository:
+1. Clone this archived source branch:
    ```sh
    git clone -b main https://github.com/alexkorol/seedvault.git
    ```
@@ -38,145 +38,25 @@ This project is a React application that serves as a catalogue for Midjourney v6
    npm start
    ```
 
-### Usage
-
-- **Dark/Light Mode Switch**: Click the theme toggle button to switch between dark and light modes.
-- **Interacting with SREF Cards**:
-  - Click on a card to copy its SREF parameter to the clipboard.
-  - Click a tag to filter the cards; close the tag bubble to show them all again.
-
 ## Available Scripts
 
-In the project directory, you can run:
+- `npm start`: Runs the legacy v1 React app in development mode at [http://localhost:3000](http://localhost:3000).
+- `npm test`: Runs the Jest + React Testing Library suite (`src/App.test.js`).
+- `npm run build`: Builds the production bundle into `build/`.
+- `npm run deploy`: Runs `scripts/deploy_safe.js`, which enforces additive deployment (`gh-pages -d build --add`), blocks any `build/v2` collision, and requires `ALLOW_LIVE_GH_PAGES_DEPLOY=1` before pushing so the live `gh-pages` `v2/` catalogue and renders cannot be wiped accidentally.
 
-### `npm start`
+## Deployment Safety (`v2/` Preservation)
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+The `gh-pages` branch serves both the legacy v1 root (`/`) and the active v2 catalogue (`/v2/`). Running bare `gh-pages -d build` without `--add` would delete `v2/` and all published renders.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+To test the additive deploy guard locally without pushing to GitHub:
 
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+```sh
+node scripts/deploy_safe.js --dry-run-bare /path/to/local-bare-repo.git --build-dir /path/to/build
+```
 
 ## Utility Scripts
 
-This project includes utility scripts to assist with organizing and processing SREF images:
-
-- **makefolder.py**: This script creates folders based on a list of SREF numbers provided in a text file. Each line in the text file corresponds to a folder name. The script will create these folders in the specified directory if they do not already exist.
-
-- **makegrid.py**: This script creates a 2x2 grid of images from a specified folder. It sorts the images based on predefined keys and then arranges them into a single image of size 1024x1024 pixels. The resulting image is saved both as a PNG and a JPEG with a quality level of 70.
-
-### Usage
-
-To use these scripts, ensure you have Python installed along with the necessary libraries (e.g., `Pillow` for `makegrid.py`). Run the scripts from the command line by navigating to the directory containing the scripts and executing them with Python.
-
-Example for `makefolder.py`:
-```sh
-python scripts/makefolder.py
-```
-
-Example for `makegrid.py`:
-```sh
-python scripts/makegrid.py
-```
-
-Make sure to configure the paths within the scripts according to your file system setup before running them.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
-
-## Available Scripts
-
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- **`scripts/makefolder.py`**: Creates numbered folders from a text list of SREF codes.
+- **`scripts/makegrid.py`**: Builds a 2x2 1024x1024 preview grid (PNG and JPEG) from a folder of images (requires `Pillow`).
+- **`scripts/deploy_safe.js`**: Pre-deploy and local bare-repo dry-run guard ensuring `v2/` is preserved on `gh-pages`.
