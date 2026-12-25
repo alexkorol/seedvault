@@ -725,6 +725,20 @@ dialog::backdrop {
   opacity: 0.65;
 }
 
+.viewer-stage-shell,
+.viewer-stage,
+.viewer-stage img,
+.style-nav,
+.example-arrow,
+.viewer-nav,
+.viewer-thumbs,
+.viewer-thumb,
+.viewer-thumb img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
 .viewer-stage-shell {
   position: relative;
   min-height: 0;
@@ -1117,7 +1131,11 @@ footer a { color: var(--ink-dim); }
 
 @media (max-width: 860px) {
   .topbar-inner {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .brand-cluster,
+  .command-search {
+    min-width: 0;
   }
   .command-search {
     grid-column: 1 / -1;
@@ -1125,6 +1143,53 @@ footer a { color: var(--ink-dim); }
   }
   .viewer-bottom-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .brand-cluster {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+  .header-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .header-actions .ghost-btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .about-pop summary {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .about-card {
+    left: 0;
+    right: auto;
+    width: min(320px, calc(100vw - 24px));
+  }
+  .command-search {
+    height: 34px;
+  }
+  .filter-rail {
+    padding: 0 12px 8px;
+    gap: 6px;
+  }
+  .more-aesthetics {
+    max-width: 132px;
+    flex-shrink: 0;
+  }
+  .viewer-meta {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
   }
 }
 

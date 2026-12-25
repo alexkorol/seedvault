@@ -343,7 +343,9 @@ function showStyle(o, i) {
   $("viewer-thumbs").replaceChildren(...[0, 1, 2, 3].map(j => {
     const b = btn(null, () => showFrame(j), { className: "viewer-thumb" });
     b.setAttribute("aria-label", "Show example " + (j + 1));
-    b.append(image(o, j, ""));
+    const thumbImg = image(o, j, "");
+    thumbImg.draggable = false;
+    b.append(thumbImg);
     return b;
   }));
 
@@ -364,6 +366,7 @@ function openViewer(o, i, trigger) {
   opener = trigger; originCode = o.code;
   viewerList = filtered.slice();
   if (!viewerList.some(x => x.code === o.code)) viewerList = [o];
+  resetWheelState();
   showStyle(o, i);
   if (!$("viewer").open) $("viewer").showModal();
 }
@@ -373,10 +376,91 @@ function moveStyle(step) {
   if (next) showStyle(next, next.cover);
 }
 
+// Midjourney-style wheel stepping over the image stage:
+// Down: frames 0 -> 1 -> 2 -> 3 -> next filtered set frame 0 (clamped at end).
+// Up:   frames 3 -> 2 -> 1 -> 0 -> previous filtered set frame 3 (clamped at start).
+const WHEEL_THRESHOLD = 40;
+const WHEEL_COOLDOWN_DISCRETE_MS = 110;
+const WHEEL_COOLDOWN_TRACKPAD_MS = 240;
+const WHEEL_RESET_MS = 200;
+let wheelAccum = 0;
+let wheelDir = 0;
+let lastWheelEventAt = 0;
+let lastWheelStepAt = 0;
+let lastStepCooldownMs = WHEEL_COOLDOWN_DISCRETE_MS;
+
+function resetWheelState() {
+  wheelAccum = 0;
+  wheelDir = 0;
+  lastWheelEventAt = 0;
+  lastWheelStepAt = 0;
+  lastStepCooldownMs = WHEEL_COOLDOWN_DISCRETE_MS;
+}
+
+function stepWheelFrame(dir) {
+  if (!viewed || !viewerList.length) return;
+  const at = viewerList.findIndex(x => x.code === viewed.code);
+  if (dir > 0) {
+    if (frame < 3) {
+      showFrame(frame + 1);
+    } else if (at >= 0 && at < viewerList.length - 1) {
+      showStyle(viewerList[at + 1], 0);
+    }
+  } else if (dir < 0) {
+    if (frame > 0) {
+      showFrame(frame - 1);
+    } else if (at > 0) {
+      showStyle(viewerList[at - 1], 3);
+    }
+  }
+}
+
 $("viewer-prev").onclick = () => showFrame(frame - 1);
 $("viewer-next").onclick = () => showFrame(frame + 1);
 $("style-prev").onclick = () => moveStyle(-1);
 $("style-next").onclick = () => moveStyle(1);
+
+// Prevent rapid/double-click or slight drag on viewer media/arrows from highlighting the image or page.
+const viewerStageShell = document.querySelector(".viewer-stage-shell");
+const viewerNav = document.querySelector(".viewer-nav");
+for (const el of [viewerStageShell, viewerNav]) {
+  if (!el) continue;
+  el.addEventListener("mousedown", e => {
+    if (e.button === 0) e.preventDefault();
+  });
+  el.addEventListener("dragstart", e => e.preventDefault());
+}
+
+viewerStageShell?.addEventListener("wheel", e => {
+  if (!viewerDialog.open || !viewed || e.ctrlKey || e.metaKey) return;
+  const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1;
+  const dy = e.deltaY * scale;
+  const dx = e.deltaX * scale;
+  if (Math.abs(dy) < 0.01 || Math.abs(dx) > Math.abs(dy)) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+
+  const now = performance.now();
+  const dir = dy > 0 ? 1 : -1;
+  if (dir !== wheelDir || now - lastWheelEventAt > WHEEL_RESET_MS) {
+    wheelAccum = 0;
+    wheelDir = dir;
+  }
+  lastWheelEventAt = now;
+
+  if (now - lastWheelStepAt < lastStepCooldownMs) return;
+
+  const absDy = Math.abs(dy);
+  wheelAccum += absDy;
+  if (wheelAccum >= WHEEL_THRESHOLD) {
+    wheelAccum = 0;
+    lastWheelStepAt = now;
+    lastStepCooldownMs = absDy >= 60 ? WHEEL_COOLDOWN_DISCRETE_MS : WHEEL_COOLDOWN_TRACKPAD_MS;
+    stepWheelFrame(dir);
+  }
+}, { passive: false });
+
 const viewerDialog = $("viewer");
 let backdropPress = false;
 
@@ -398,6 +482,7 @@ viewerDialog.addEventListener("click", e => {
 viewerDialog.addEventListener("close", () => {
   if (viewerDialog.open) return;
   backdropPress = false;
+  resetWheelState();
   if (opener?.isConnected) opener.focus({ preventScroll: true });
   else if (document.activeElement === document.body) {
     (document.querySelector(`.card[data-code="${CSS.escape(originCode || "")}"] .hero`) || $("query")).focus({ preventScroll: true });
