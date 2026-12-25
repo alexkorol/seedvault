@@ -1,15 +1,16 @@
 # Seed Vault - Midjourney v6 SREF Catalogue
 
-This project is a React application that serves as a catalogue for Midjourney v6 SREF seeds/codes, referred to as a "Seed Vault". It includes a dark/light mode switch, sample cards for SREFs, and various interactive elements on each card.
+This branch holds the source of the original [Midjourney v6 catalogue](https://alexkorol.github.io/seedvault/). The current [V9 catalogue](https://alexkorol.github.io/seedvault/v2/) lives on the `gh-pages` branch.
+
+This project is a React application that serves as a catalogue for Midjourney v6 SREF seeds/codes, referred to as a "Seed Vault". It includes a dark/light mode switch and sample cards for SREFs.
 
 ## Features
 
 - **Dark/Light Mode Switch**: Toggle between dark and light themes for the application.
-- **SREF Cards**: Display sample SREFs with images, descriptions, tags, SREF numbers, favorite toggles, and 5-star rating systems.
+- **SREF Cards**: Display sample SREFs with images, descriptions and tags.
 - **Interactive Elements**:
-  - Clicking on a card copies the SREF number to the clipboard.
-  - Favorite toggle allows users to mark SREFs as favorites.
-  - 5-star rating system for rating SREFs.
+  - Clicking on a card copies its SREF parameter (`--sref <number>`) to the clipboard.
+  - Clicking on a tag shows only the cards with that tag.
 
 ## Getting Started
 
@@ -22,11 +23,11 @@ This project is a React application that serves as a catalogue for Midjourney v6
 
 1. Clone the repository:
    ```sh
-   git clone <repository-url>
+   git clone -b main https://github.com/alexkorol/seedvault.git
    ```
 2. Navigate to the project directory:
    ```sh
-   cd seed-vault
+   cd seedvault
    ```
 3. Install dependencies:
    ```sh
@@ -41,9 +42,8 @@ This project is a React application that serves as a catalogue for Midjourney v6
 
 - **Dark/Light Mode Switch**: Click the theme toggle button to switch between dark and light modes.
 - **Interacting with SREF Cards**:
-  - Click on a card to copy the SREF number to the clipboard.
-  - Click the heart icon to mark/unmark a card as a favorite.
-  - Click the stars to rate a card.
+  - Click on a card to copy its SREF parameter to the clipboard.
+  - Click a tag to filter the cards; close the tag bubble to show them all again.
 
 ## Available Scripts
 
