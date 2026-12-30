@@ -31,6 +31,7 @@ const COLOR_HEX = {
 
 let saved = readSaved(), savedOnly = false, previousFilters = null;
 let items = [], filtered = [], limit = PAGE_SIZE, viewed = null, frame = 0, opener = null, originCode = null, viewerList = [];
+let mediumIndex = null, mediumCodeSets = new Map(), mediumLabelById = new Map();
 let mix = new Map(), mixSw = "";
 const swatchCache = new Map();
 const params = new URLSearchParams(location.search);
@@ -281,8 +282,20 @@ function renderMixerModal() {
   }
 }
 
-// Nearest-neighbor similar styles (Jaccard over normalized non-generic tags + aesthetics)
+// Medium-Separated + Abstention-Safe similar styles (falls back cleanly when index absent)
 function relatedStyles(target, k = 4) {
+  if (mediumIndex && mediumIndex.neighbors) {
+    const entry = mediumIndex.neighbors[target.code];
+    if (entry) {
+      const byCode = new Map(items.map(x => [x.code, x]));
+      const out = [];
+      for (const rec of (entry.similar || []).slice(0, k)) {
+        const hit = byCode.get(rec.code);
+        if (hit) out.push({ item: hit, media: rec.media || [], verified: Boolean(rec.verified) });
+      }
+      return { items: out, abstained: out.length === 0, reason: entry.abstention || null };
+    }
+  }
   const baseSet = target.tagSet;
   const scored = [];
   for (const cand of items) {
@@ -294,7 +307,7 @@ function relatedStyles(target, k = 4) {
     scored.push([score, cand]);
   }
   scored.sort((a, b) => b[0] - a[0]);
-  return scored.slice(0, k).map(x => x[1]);
+  return { items: scored.slice(0, k).map(x => ({ item: x[1], media: [], verified: false })), abstained: false, reason: null };
 }
 
 // Viewer modal
@@ -349,12 +362,20 @@ function showStyle(o, i) {
     return b;
   }));
 
-  // Render 4 Visually Related SREFs
-  $("viewer-similar").replaceChildren(...relatedStyles(o, 4).map(rel => {
-    const b = btn(null, () => showStyle(rel, rel.cover), { className: "similar-item", title: displayTitle(rel) });
-    b.append(image(rel, rel.cover, displayTitle(rel)), node("span", rel.code));
-    return b;
-  }));
+  // Render Medium-Aware Related SREFs (honestly abstaining on low-evidence styles)
+  const relResult = relatedStyles(o, 4);
+  if (relResult.items.length) {
+    $("viewer-similar").replaceChildren(...relResult.items.map(({ item: rel, media, verified }) => {
+      const tip = media.length ? displayTitle(rel) + " (" + media.join(", ") + (verified ? " [verified]" : "") + ")" : displayTitle(rel);
+      const b = btn(null, () => showStyle(rel, rel.cover), { className: "similar-item" + (verified ? " is-verified-medium" : ""), title: tip });
+      b.append(image(rel, rel.cover, displayTitle(rel)), node("span", rel.code));
+      return b;
+    }));
+  } else {
+    $("viewer-similar").replaceChildren(
+      node("p", "No close medium sibling verified for this style yet.", { className: "similar-abstained" })
+    );
+  }
 
   const at = viewerList.findIndex(x => x.code === o.code);
   $("style-prev").setAttribute("aria-disabled", String(at <= 0));
@@ -570,12 +591,13 @@ function findTerms(input) {
 function syncChipStates() {
   const q = $("query").value.trim().toLowerCase();
   const aes = $("aesthetic").value;
+  const med = $("medium-filter") ? $("medium-filter").value : "";
   for (const c of $("chip-bar").children) {
-    const active = !savedOnly && c.dataset.q === q && c.dataset.aesthetic === aes;
+    const active = !savedOnly && !med && c.dataset.q === q && c.dataset.aesthetic === aes;
     c.setAttribute("aria-pressed", String(active));
   }
-  $("reset").hidden = !q && !aes && !savedOnly;
-  $("slash-hint").hidden = Boolean(q || aes);
+  $("reset").hidden = !q && !aes && !med && !savedOnly;
+  $("slash-hint").hidden = Boolean(q || aes || med);
 }
 
 const sentinel = $("more-sentinel"), more = $("more");
@@ -604,8 +626,10 @@ function appendPage() {
 function render() {
   const terms = findTerms($("query").value);
   const aesthetic = $("aesthetic").value;
+  const mediumSlot = $("medium-filter") ? $("medium-filter").value : "";
+  const medSet = mediumSlot ? mediumCodeSets.get(mediumSlot) : null;
   const all = savedOnly ? items.filter(o => saved.has(o.code)) : items;
-  filtered = all.filter(o => (!aesthetic || o.aesthetics?.includes(aesthetic)) && terms.every(t => exactIntents.has(t) ? o.intents.has(t) : o.hay.includes(t)));
+  filtered = all.filter(o => (!aesthetic || o.aesthetics?.includes(aesthetic)) && (!medSet || medSet.has(o.code)) && terms.every(t => exactIntents.has(t) ? o.intents.has(t) : o.hay.includes(t)));
   $("count").textContent = filtered.length === items.length
     ? items.length.toLocaleString() + " V9 styles"
     : filtered.length.toLocaleString() + " / " + all.length.toLocaleString() + " styles";
@@ -632,7 +656,8 @@ $("chip-bar").replaceChildren(...QUICK_CHIPS.map(ch => {
 
 $("query").addEventListener("input", () => { savedOnly = false; limit = PAGE_SIZE; render(); });
 $("aesthetic").addEventListener("change", () => { savedOnly = false; limit = PAGE_SIZE; render(); });
-$("reset").onclick = () => { savedOnly = false; $("query").value = ""; $("aesthetic").value = ""; limit = PAGE_SIZE; render(); $("query").focus(); };
+$("medium-filter")?.addEventListener("change", () => { savedOnly = false; limit = PAGE_SIZE; render(); });
+$("reset").onclick = () => { savedOnly = false; $("query").value = ""; $("aesthetic").value = ""; if ($("medium-filter")) $("medium-filter").value = ""; limit = PAGE_SIZE; render(); $("query").focus(); };
 
 window.addEventListener("keydown", e => {
   if (e.key === "/" && document.activeElement !== $("query") && !$("viewer").open && !$("mixer-dialog").open) {
@@ -695,7 +720,23 @@ for (const chip of document.querySelectorAll(".sw-chip")) {
   };
 }
 
-fetch("data/catalog.json?v=ranked-1394-r03").then(r => { if (!r.ok) throw Error("load"); return r.json(); }).then(data => {
+Promise.all([
+  fetch("data/catalog.json?v=ranked-1394-r03").then(r => { if (!r.ok) throw Error("load"); return r.json(); }),
+  fetch("data/medium_neighbors_v2.json?v=medium-axis-v2").then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([data, medData]) => {
+  mediumIndex = medData;
+  if (medData && Array.isArray(medData.medium_filters) && $("medium-filter")) {
+    const sel = $("medium-filter");
+    for (const mf of medData.medium_filters) {
+      mediumCodeSets.set(mf.slot_id, new Set(mf.codes || []));
+      mediumLabelById.set(mf.slot_id, mf.short_label || mf.name);
+      const tag = mf.verified_count > 0 ? ` (${mf.verified_count} verified / ${mf.total_count})` : ` (${mf.total_count})`;
+      sel.append(node("option", (mf.short_label || mf.name) + tag, { value: mf.slot_id }));
+    }
+    if (params.has("medium") && mediumCodeSets.has(params.get("medium"))) {
+      sel.value = params.get("medium");
+    }
+  }
   items = data.items.map(o => {
     const normTags = [...(o.aesthetics || []), ...(o.tags || [])].map(normalize).filter(t => t && !COLOR_HEX[t]);
     return {
