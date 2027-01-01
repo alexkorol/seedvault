@@ -4,7 +4,7 @@
 
 Seed Vault is a visual catalog of Midjourney style reference codes (`--sref`). It lets you compare how a style carries across four different images rather than judge it from one example.
 
-As of December 23, 2026, the live v2 catalog contains 1,136 V9 style references and 4,544 square renders.
+As of December 23, 2026, the live v2 catalog contains 1,394 V9 style references and 5,576 square renders.
 
 ## Explore the catalog
 
