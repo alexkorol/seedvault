@@ -306,6 +306,41 @@ body {
   max-width: 152px;
 }
 
+.filter-rail select {
+  width: 94px;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.filter-rail select[data-active] {
+  width: 164px;
+  color: var(--ink);
+  border-color: #777780;
+}
+.chip-bar { min-width: 0; mask-image: linear-gradient(to right, black calc(100% - 18px), transparent); padding-right: 16px; }
+#viewer-facets, #plotter-match {
+  margin: 7px 0 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+  line-height: 1.6;
+}
+#plotter-copy { margin-left: 6px; }
+@media (max-width: 1100px) {
+  .filter-rail {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .chip-bar { grid-column: 1 / -1; }
+  .filter-rail select, .filter-rail select[data-active] {
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .filter-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filter-rail select, .filter-rail button { height: 32px; }
+  .filter-rail select { padding-inline: 4px; font-size: 11px; }
+}
+
 /* Main Gallery Grid: Precision Swiss / Museum Wall Layout */
 main, footer {
   max-width: var(--max);
@@ -320,7 +355,7 @@ main {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 272px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
   gap: 14px;
 }
 
@@ -609,8 +644,8 @@ main {
   min-width: 0;
 }
 
-.mix-eyebrow {
-  font-size: 10px;
+.mix-count-label {
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-dim);

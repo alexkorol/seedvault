@@ -14,8 +14,8 @@
 <meta property="og:image" content="https://alexkorol.github.io/seedvault/v2/data/images/3691016629/2.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="app.css?v=medium-axis-v2">
-<script defer src="app.js?v=medium-axis-v2"></script>
+<link rel="stylesheet" href="app.css?v=v25-01">
+<script defer src="app.js?v=v25-01"></script>
 </head>
 <body>
 <header class="topbar">
@@ -53,10 +53,14 @@
     </div>
   </div>
 
-  <nav class="filter-rail" aria-label="Quick aesthetic and medium filters">
+  <nav class="filter-rail" aria-label="Style filters">
     <div id="chip-bar" class="chip-bar"></div>
-    <select id="medium-filter" class="more-aesthetics" aria-label="Filter by rendering medium"><option value="">All media...</option></select>
-    <select id="aesthetic" class="more-aesthetics" aria-label="All aesthetics"><option value="">More aesthetics...</option></select>
+    <select id="medium-filter" class="more-aesthetics" aria-label="Filter by rendering medium"><option value="">Medium</option></select>
+    <select id="aesthetic" class="more-aesthetics" aria-label="All aesthetics"><option value="">Aesthetic</option></select>
+    <select hidden id="lighting-filter" class="more-aesthetics" aria-label="Filter by lighting"><option value="">Lighting</option></select>
+    <select hidden id="mood-filter" class="more-aesthetics" aria-label="Filter by mood"><option value="">Mood</option></select>
+    <select hidden id="era-filter" class="more-aesthetics" aria-label="Filter by era"><option value="">Era</option></select>
+    <button hidden id="anti-nay-toggle" class="filter-chip" type="button" aria-pressed="false" title="Anti-NAY: hide styles flagged for mixed or low-coherence results">Clean Only</button>
   </nav>
 </header>
 
@@ -77,7 +81,7 @@
     <div class="mix-summary">
       <div id="mix-thumbs" class="mix-thumbs"></div>
       <div class="mix-readout">
-        <span class="mix-eyebrow">Style Mixer (<span id="mix-count">0</span>/3)</span>
+        <span class="mix-count-label">Style Mixer (<span id="mix-count">0</span>/3)</span>
         <code id="mix-code-preview">--sref</code>
       </div>
     </div>
@@ -128,6 +132,11 @@
       <details id="viewer-descriptors" open>
         <summary>Style Descriptors</summary>
         <div class="descriptor-list" tabindex="0" role="region" aria-label="Style descriptors"><p id="viewer-description" class="viewer-description" hidden></p><div id="viewer-tags" class="tag-pills"></div></div>
+        <p id="viewer-facets" hidden></p>
+        <div id="plotter-match" hidden>
+          <span id="plotter-formulas"></span>
+          <button class="filter-chip" id="plotter-copy" type="button">Copy command</button>
+        </div>
       </details>
       <div class="similar-block">
         <span class="similar-label">Visually Related SREFs</span>

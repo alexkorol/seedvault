@@ -31,7 +31,11 @@ const COLOR_HEX = {
 
 let saved = readSaved(), savedOnly = false, previousFilters = null;
 let items = [], filtered = [], limit = PAGE_SIZE, viewed = null, frame = 0, opener = null, originCode = null, viewerList = [];
-let styleSuggestions = {};
+let styleSuggestions = {}, plotter = null, antiNayOnly = false;
+const axes = ["lighting", "mood", "era"];
+const facetSets = new Map(), facetLabels = new Map();
+const filters = { q: "query", aesthetic: "aesthetic", medium: "medium-filter",
+  lighting: "lighting-filter", mood: "mood-filter", era: "era-filter" };
 let mediumIndex = null, mediumCodeSets = new Map(), mediumLabelById = new Map();
 let mix = new Map(), mixSw = "";
 const swatchCache = new Map();
@@ -297,7 +301,7 @@ function relatedStyles(target, k = 4) {
       // A medium abstention can still have independently reviewed style suggestions.
       // Never supplement a partial list or claim a verified medium for these links.
       if (entry.similar?.length === 0 &&
-          ["visual_none_or_mixed", "low_visual_medium_confidence"].includes(entry.abstention)) {
+          ["visual_none_or_mixed", "low_visual_medium_confidence", "safety_filter_abstained"].includes(entry.abstention)) {
         const codes = styleSuggestions[target.code];
         if (Array.isArray(codes)) {
           for (const code of new Set(codes)) {
@@ -348,7 +352,31 @@ function showStyle(o, i) {
   $("viewer-copy").replaceChildren(srefChip(o, true));
   $("viewer-mix").replaceChildren(mixIconBtn(o, true));
   $("viewer-save").replaceChildren(saveIconBtn(o, true));
-  $("viewer-link").href = "?card=" + o.code;
+  const url = new URLSearchParams(params);
+  url.set("card", o.code);
+  $("viewer-link").href = "?" + url;
+
+  const metadata = axes.flatMap(axis => {
+    const labels = (o.facets?.[axis[0]] || []).map(id => facetLabels.get(id)).filter(Boolean);
+    return labels.length ? [axis[0].toUpperCase() + axis.slice(1) + ": " + labels.join(", ")] : [];
+  });
+  $("viewer-facets").textContent = metadata.join(" · ");
+  $("viewer-facets").hidden = !metadata.length;
+  const match = plotter?.styles?.[o.code];
+  $("plotter-match").hidden = !match;
+  if (match) {
+    $("plotter-formulas").textContent = match.formulas.slice(0, 3).map(n => plotter.plotter_formulas[n - 1]).join(" · ");
+    const copy = $("plotter-copy");
+    copy.textContent = "Copy command";
+    copy.onclick = async () => {
+      const cmd = "uv run --project ~/Code/plotter-art --frozen python tools/seedvault_to_reimagine16.py" +
+        " --sref " + o.code + " --frame " + (frame + 1) + " --formulas auto --out out/sv-" + o.code;
+      if (await copyText(cmd)) {
+        copy.textContent = "Copied";
+        setTimeout(() => { copy.textContent = "Copy command"; }, 1400);
+      }
+    };
+  }
 
   // Clickable descriptor pills (case-insensitively deduped) that jump straight to that search term!
   const seenTags = new Set();
@@ -605,10 +633,37 @@ function findTerms(input) {
     .match(/\b(?:children s book|coloring book)\b|[a-z0-9]+/g) || [];
 }
 
+function setFilters(values = {}) {
+  for (const [key, id] of Object.entries(filters)) {
+    const el = $(id);
+    el.value = values[key] || "";
+    if (el.selectedIndex === -1) el.selectedIndex = 0;
+  }
+  antiNayOnly = !$("anti-nay-toggle").hidden && values.clean === "1";
+}
+
+function syncFilters() {
+  for (const [key, id] of Object.entries(filters)) {
+    const el = $(id);
+    if (el.value) params.set(key, el.value);
+    else params.delete(key);
+    if (el.tagName === "SELECT") {
+      el.toggleAttribute("data-active", !!el.value);
+      el.title = el.selectedOptions[0]?.text || "";
+    }
+  }
+  $("anti-nay-toggle").setAttribute("aria-pressed", String(antiNayOnly));
+  if (antiNayOnly) params.set("clean", "1");
+  else params.delete("clean");
+  params.sort();
+  const query = params.size ? "?" + params : "";
+  if (query !== location.search) history.replaceState(null, "", location.pathname + query + location.hash);
+}
+
 function syncChipStates() {
   const q = $("query").value.trim().toLowerCase();
   const aes = $("aesthetic").value;
-  const med = $("medium-filter") ? $("medium-filter").value : "";
+  const med = $("medium-filter").value || antiNayOnly || axes.some(axis => $(axis + "-filter").value);
   for (const c of $("chip-bar").children) {
     const active = !savedOnly && !med && c.dataset.q === q && c.dataset.aesthetic === aes;
     c.setAttribute("aria-pressed", String(active));
@@ -640,13 +695,25 @@ function appendPage() {
   watchMore();
 }
 
-function render() {
+function filterStyles(all) {
   const terms = findTerms($("query").value);
   const aesthetic = $("aesthetic").value;
   const mediumSlot = $("medium-filter") ? $("medium-filter").value : "";
   const medSet = mediumSlot ? mediumCodeSets.get(mediumSlot) : null;
+  const light = facetSets.get($("lighting-filter").value);
+  const mood = facetSets.get($("mood-filter").value);
+  const era = facetSets.get($("era-filter").value);
+  return all.filter(o => (!aesthetic || o.aesthetics?.includes(aesthetic)) &&
+    (!medSet || medSet.has(o.code)) && (!light || light.has(o.code)) &&
+    (!mood || mood.has(o.code)) && (!era || era.has(o.code)) &&
+    (!antiNayOnly || o.facets?.nr === 0) &&
+    (!terms.length || terms.every(t => exactIntents.has(t) ? o.intents.has(t) : o.hay.includes(t))));
+}
+
+function render() {
   const all = savedOnly ? items.filter(o => saved.has(o.code)) : items;
-  filtered = all.filter(o => (!aesthetic || o.aesthetics?.includes(aesthetic)) && (!medSet || medSet.has(o.code)) && terms.every(t => exactIntents.has(t) ? o.intents.has(t) : o.hay.includes(t)));
+  filtered = filterStyles(all);
+  syncFilters();
   $("count").textContent = filtered.length === items.length
     ? items.length.toLocaleString() + " V9 styles"
     : filtered.length.toLocaleString() + " / " + all.length.toLocaleString() + " styles";
@@ -661,6 +728,7 @@ function render() {
 $("chip-bar").replaceChildren(...QUICK_CHIPS.map(ch => {
   const b = btn(ch.label, () => {
     savedOnly = false;
+    if (!ch.q && !ch.aesthetic) setFilters();
     $("query").value = ch.q;
     $("aesthetic").value = ch.aesthetic;
     limit = PAGE_SIZE;
@@ -672,9 +740,14 @@ $("chip-bar").replaceChildren(...QUICK_CHIPS.map(ch => {
 }));
 
 $("query").addEventListener("input", () => { savedOnly = false; limit = PAGE_SIZE; render(); });
-$("aesthetic").addEventListener("change", () => { savedOnly = false; limit = PAGE_SIZE; render(); });
-$("medium-filter")?.addEventListener("change", () => { savedOnly = false; limit = PAGE_SIZE; render(); });
-$("reset").onclick = () => { savedOnly = false; $("query").value = ""; $("aesthetic").value = ""; if ($("medium-filter")) $("medium-filter").value = ""; limit = PAGE_SIZE; render(); $("query").focus(); };
+function applyFilter() {
+  savedOnly = false;
+  limit = PAGE_SIZE;
+  render();
+}
+for (const select of document.querySelectorAll(".filter-rail select")) select.onchange = applyFilter;
+$("anti-nay-toggle").onclick = () => { antiNayOnly = !antiNayOnly; applyFilter(); };
+$("reset").onclick = () => { setFilters(); applyFilter(); $("query").focus(); };
 
 window.addEventListener("keydown", e => {
   if (e.key === "/" && document.activeElement !== $("query") && !$("viewer").open && !$("mixer-dialog").open) {
@@ -686,12 +759,12 @@ window.addEventListener("keydown", e => {
 $("saved-view").onclick = () => {
   if (!items.length) return;
   if (!savedOnly) {
-    previousFilters = { q: $("query").value, a: $("aesthetic").value };
-    $("query").value = ""; $("aesthetic").value = "";
+    previousFilters = Object.fromEntries(params);
+    setFilters();
     savedOnly = true;
   } else {
     savedOnly = false;
-    if (previousFilters) { $("query").value = previousFilters.q; $("aesthetic").value = previousFilters.a; }
+    if (previousFilters) setFilters(previousFilters);
   }
   limit = PAGE_SIZE;
   render();
@@ -740,8 +813,22 @@ for (const chip of document.querySelectorAll(".sw-chip")) {
 Promise.all([
   fetch("data/catalog.json?v=ranked-1394-r03").then(r => { if (!r.ok) throw Error("load"); return r.json(); }),
   fetch("data/medium_neighbors_v2.json?v=medium-axis-v2").then(r => r.ok ? r.json() : null).catch(() => null),
-  fetch("data/style_suggestions.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null)
-]).then(([data, medData, suggestions]) => {
+  ...["style_suggestions", "facets_v25", "plotter_bridge_v25"].map(file =>
+    fetch("data/" + file + ".json?v=v25-01").then(r => r.ok ? r.json() : null).catch(() => null))
+]).then(([data, medData, suggestions, facets, bridge]) => {
+  if (params.get("plotter") === "1" && Array.isArray(bridge?.plotter_formulas)) plotter = bridge;
+  if (facets?.styles && axes.every(axis => Array.isArray(facets.dictionaries?.[axis]))) {
+    for (const axis of axes) {
+      const select = $(axis + "-filter");
+      for (const { id, label, count } of facets.dictionaries[axis]) {
+        facetSets.set(id, new Set());
+        facetLabels.set(id, label);
+        if (count) select.append(node("option", label, { value: id }));
+      }
+      select.hidden = false;
+    }
+    $("anti-nay-toggle").hidden = false;
+  } else facets = null;
   styleSuggestions = suggestions || {};
   mediumIndex = medData;
   if (medData && Array.isArray(medData.medium_filters) && $("medium-filter")) {
@@ -752,17 +839,19 @@ Promise.all([
       const tag = mf.verified_count > 0 ? ` (${mf.verified_count} verified / ${mf.total_count})` : ` (${mf.total_count})`;
       sel.append(node("option", (mf.short_label || mf.name) + tag, { value: mf.slot_id }));
     }
-    if (params.has("medium") && mediumCodeSets.has(params.get("medium"))) {
-      sel.value = params.get("medium");
-    }
   }
   items = data.items.map(o => {
+    const info = facets?.styles[o.code];
+    for (const axis of axes) {
+      for (const id of info?.[axis[0]] || []) facetSets.get(id)?.add(o.code);
+    }
     const normTags = [...(o.aesthetics || []), ...(o.tags || [])].map(normalize).filter(t => t && !COLOR_HEX[t]);
     return {
       ...o,
+      facets: info,
       tagSet: new Set(normTags),
       intents: new Set((o.tags || []).map(normalize).filter(t => exactIntents.has(t))),
-      hay: normalize([o.code, o.title || "", o.description || "", ...(o.tags || []), ...(o.aesthetics || []), ...(o.searchAliases || [])].join(" "))
+      hay: normalize([o.code, o.title || "", o.description || "", ...(o.tags || []), ...(o.aesthetics || []), ...(o.searchAliases || []), ...(info?.qa || [])].join(" "))
     };
   });
   // Preserve the published quality-ranked order; explicit card links still pin their target.
@@ -771,8 +860,7 @@ Promise.all([
 
   const names = [...new Set(items.flatMap(o => o.aesthetics || []))].sort((a, b) => a.localeCompare(b));
   $("aesthetic").append(...names.map(name => node("option", name, { value: name })));
-  if (names.includes(params.get("aesthetic"))) $("aesthetic").value = params.get("aesthetic");
-  if (params.has("q")) $("query").value = params.get("q");
+  setFilters(Object.fromEntries(params));
   render();
 
   // Deep-link fix: actually open the Lightbox when ?card=<code> is in the URL!
