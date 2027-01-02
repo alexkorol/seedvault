@@ -31,6 +31,7 @@ const COLOR_HEX = {
 
 let saved = readSaved(), savedOnly = false, previousFilters = null;
 let items = [], filtered = [], limit = PAGE_SIZE, viewed = null, frame = 0, opener = null, originCode = null, viewerList = [];
+let styleSuggestions = {};
 let mediumIndex = null, mediumCodeSets = new Map(), mediumLabelById = new Map();
 let mix = new Map(), mixSw = "";
 const swatchCache = new Map();
@@ -293,6 +294,20 @@ function relatedStyles(target, k = 4) {
         const hit = byCode.get(rec.code);
         if (hit) out.push({ item: hit, media: rec.media || [], verified: Boolean(rec.verified) });
       }
+      // A medium abstention can still have independently reviewed style suggestions.
+      // Never supplement a partial list or claim a verified medium for these links.
+      if (entry.similar?.length === 0 &&
+          ["visual_none_or_mixed", "low_visual_medium_confidence"].includes(entry.abstention)) {
+        const codes = styleSuggestions[target.code];
+        if (Array.isArray(codes)) {
+          for (const code of new Set(codes)) {
+            if (out.length >= k) break;
+            const hit = byCode.get(code);
+            if (hit && code !== target.code) out.push({ item: hit, media: [], verified: false });
+          }
+          if (out.length) return { items: out, suggested: true, abstained: false, reason: entry.abstention };
+        }
+      }
       return { items: out, abstained: out.length === 0, reason: entry.abstention || null };
     }
   }
@@ -364,6 +379,8 @@ function showStyle(o, i) {
 
   // Render Medium-Aware Related SREFs (honestly abstaining on low-evidence styles)
   const relResult = relatedStyles(o, 4);
+  $("viewer").querySelector(".similar-label").textContent = relResult.suggested
+    ? "Similar styles · unverified" : "Visually Related SREFs";
   if (relResult.items.length) {
     $("viewer-similar").replaceChildren(...relResult.items.map(({ item: rel, media, verified }) => {
       const tip = media.length ? displayTitle(rel) + " (" + media.join(", ") + (verified ? " [verified]" : "") + ")" : displayTitle(rel);
@@ -722,8 +739,10 @@ for (const chip of document.querySelectorAll(".sw-chip")) {
 
 Promise.all([
   fetch("data/catalog.json?v=ranked-1394-r03").then(r => { if (!r.ok) throw Error("load"); return r.json(); }),
-  fetch("data/medium_neighbors_v2.json?v=medium-axis-v2").then(r => r.ok ? r.json() : null).catch(() => null)
-]).then(([data, medData]) => {
+  fetch("data/medium_neighbors_v2.json?v=medium-axis-v2").then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch("data/style_suggestions.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([data, medData, suggestions]) => {
+  styleSuggestions = suggestions || {};
   mediumIndex = medData;
   if (medData && Array.isArray(medData.medium_filters) && $("medium-filter")) {
     const sel = $("medium-filter");
